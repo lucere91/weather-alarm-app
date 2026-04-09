@@ -1,0 +1,381 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>외출 준비 알리미 (Premium)</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        /* 프리미엄 UI를 위한 커스텀 스타일 */
+        @import url('https://cdn.jsdelivr.net/gh/orioncactus/pretendard/dist/web/static/pretendard.css');
+        body { font-family: 'Pretendard', sans-serif; }
+        .glass-card {
+            background: rgba(255, 255, 255, 0.98);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.8);
+        }
+        .premium-shadow {
+            box-shadow: 0 20px 40px -15px rgba(0, 0, 0, 0.05), 0 0 25px 0 rgba(79, 70, 229, 0.08);
+        }
+        /* 한글 자동 줄바꿈 최적화 */
+        .keep-all { word-break: keep-all; }
+    </style>
+</head>
+<body class="bg-gradient-to-br from-slate-100 to-slate-200 min-h-screen flex flex-col items-center justify-center p-4 text-slate-800">
+
+    <div class="w-full max-w-md glass-card rounded-[2.5rem] premium-shadow overflow-hidden">
+        
+        <!-- 프리미엄 헤더 섹션 -->
+        <div class="bg-gradient-to-br from-indigo-900 via-indigo-800 to-violet-900 p-8 pb-10 text-white relative overflow-hidden">
+            <div class="relative z-10 flex justify-between items-start">
+                <div>
+                    <h1 class="text-2xl font-extrabold mb-2 tracking-tight">외출 준비 알리미</h1>
+                    <!-- 실시간 시간 표시 영역 -->
+                    <div class="inline-flex items-center gap-1.5 bg-white/10 backdrop-blur-md px-3 py-1.5 rounded-xl border border-white/10">
+                        <i class="far fa-clock text-indigo-200 text-sm"></i>
+                        <span id="liveClock" class="text-indigo-50 text-[13px] font-medium tracking-wide">시간 로딩중...</span>
+                    </div>
+                </div>
+                <!-- 알림 켜기 버튼을 헤더 상단으로 이동 (공간 절약) -->
+                <button onclick="requestNotificationPermission()" class="w-11 h-11 bg-white/10 hover:bg-white/20 backdrop-blur-md rounded-2xl flex items-center justify-center border border-white/20 shadow-inner transition-all text-white" title="푸시 알림 권한 켜기">
+                    <i class="fas fa-bell text-lg"></i>
+                </button>
+            </div>
+            <!-- 배경 장식 -->
+            <div class="absolute -top-10 -right-10 w-40 h-40 bg-indigo-500 rounded-full mix-blend-multiply filter blur-2xl opacity-50"></div>
+            <div class="absolute -bottom-10 -left-10 w-40 h-40 bg-violet-500 rounded-full mix-blend-multiply filter blur-2xl opacity-50"></div>
+        </div>
+
+        <div class="p-6 md:p-8 -mt-4 relative z-20 bg-white rounded-t-[2rem]">
+            
+            <!-- 🌟 명확하게 분리된 검색 UI 영역 -->
+            <div id="searchContainer" class="mb-2">
+                
+                <!-- 방법 1: GPS 기반 현재 위치 검색 (메인 액션) -->
+                <button onclick="getLocation()" id="gpsBtn" class="w-full flex items-center justify-center gap-2.5 bg-indigo-600 hover:bg-indigo-700 text-white p-4 rounded-2xl font-bold transition-all shadow-lg shadow-indigo-200/50">
+                    <i class="fas fa-location-crosshairs text-lg" id="gpsIcon"></i>
+                    <i class="fas fa-spinner fa-spin hidden text-lg" id="gpsLoading"></i>
+                    <span class="tracking-wide">현재 위치로 날씨 가이드 받기</span>
+                </button>
+
+                <!-- 구분선 -->
+                <div class="flex items-center gap-4 my-5">
+                    <div class="h-px bg-slate-100 flex-1"></div>
+                    <span class="text-[11px] font-bold text-slate-300 uppercase tracking-widest">or</span>
+                    <div class="h-px bg-slate-100 flex-1"></div>
+                </div>
+
+                <!-- 방법 2: 도시 명칭 검색 (서브 액션) -->
+                <div class="flex gap-2">
+                    <div class="flex-1 flex items-center bg-slate-50 rounded-2xl px-4 border border-slate-200 focus-within:border-indigo-400 focus-within:ring-4 focus-within:ring-indigo-50 transition-all shadow-sm">
+                        <i class="fas fa-search text-slate-400 mr-2"></i>
+                        <input type="text" id="cityInput" placeholder="도시명 검색 (예: Seoul)" 
+                               class="w-full py-3.5 bg-transparent outline-none text-slate-700 text-sm font-medium placeholder:text-slate-400"
+                               onkeypress="if(event.key === 'Enter') fetchWeatherByCity()">
+                    </div>
+                    <button onclick="fetchWeatherByCity()" id="searchBtn"
+                            class="bg-slate-800 hover:bg-slate-900 text-white w-14 rounded-2xl flex items-center justify-center transition-all shadow-md">
+                        <i class="fas fa-arrow-right" id="searchIcon"></i>
+                        <i class="fas fa-spinner fa-spin hidden" id="loadingIcon"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- 에러 메시지 영역 -->
+            <div id="errorBox" class="hidden bg-red-50 border border-red-100 text-red-600 p-4 rounded-2xl flex items-start gap-3 mt-6">
+                <i class="fas fa-exclamation-circle mt-1 shrink-0"></i>
+                <p id="errorText" class="text-[13px] font-medium leading-relaxed keep-all"></p>
+            </div>
+
+            <!-- 컴팩트한 초기 안내 문구 (결과 나오면 숨김 처리) -->
+            <div id="initScreen" class="text-center pt-6 pb-2 text-slate-400">
+                <p class="text-[13px] font-medium">버튼을 눌러 오늘의 외출 필수품을 확인하세요.</p>
+            </div>
+
+            <!-- 🌟 결과 화면 (초기엔 숨김) -->
+            <div id="resultScreen" class="hidden space-y-7 mt-6">
+                
+                <!-- 메인 날씨 카드 -->
+                <div class="relative bg-white border border-slate-100 p-7 rounded-[2rem] shadow-sm overflow-hidden flex justify-between items-center">
+                    <div class="relative z-10">
+                        <div class="flex items-center gap-2 text-indigo-600 font-bold text-[11px] mb-2 tracking-wider">
+                            <i class="fas fa-map-marker-alt"></i>
+                            <span id="cityName">SEOUL</span>
+                        </div>
+                        <div class="flex items-baseline gap-1 tracking-tighter">
+                            <span id="temperature" class="text-6xl font-black text-slate-800">0</span>
+                            <span class="text-3xl font-bold text-slate-300">°C</span>
+                        </div>
+                    </div>
+                    <div class="text-right relative z-10 flex flex-col items-end">
+                        <div class="w-14 h-14 bg-indigo-50 rounded-2xl flex items-center justify-center mb-3 text-indigo-500 text-3xl shadow-inner border border-indigo-100/50">
+                            <i id="weatherIcon" class="fas fa-cloud"></i>
+                        </div>
+                        <p id="weatherMain" class="font-bold text-slate-800 text-lg">Clear</p>
+                        <p id="weatherDesc" class="text-xs text-slate-400 capitalize font-medium">clear sky</p>
+                    </div>
+                    <div class="absolute -right-10 -bottom-10 w-40 h-40 border-[20px] border-slate-50 rounded-full opacity-50 pointer-events-none"></div>
+                </div>
+
+                <!-- 상세 수치 영역 -->
+                <div class="grid grid-cols-3 gap-3">
+                    <div class="bg-white border border-slate-100 rounded-[1.5rem] p-4 text-center shadow-sm">
+                        <i class="fas fa-umbrella text-blue-500 text-xl mb-2 opacity-80"></i>
+                        <p class="text-[10px] font-bold text-slate-400 mb-1 tracking-wide">오늘 최고 강수확률</p>
+                        <p class="text-lg font-black text-slate-800" id="popValue">0%</p>
+                    </div>
+                    <div class="bg-white border border-slate-100 rounded-[1.5rem] p-4 text-center shadow-sm">
+                        <i class="fas fa-head-side-mask text-amber-500 text-xl mb-2 opacity-80"></i>
+                        <p class="text-[10px] font-bold text-slate-400 mb-1 tracking-wide">오늘 최고 미세먼지</p>
+                        <p class="text-lg font-black text-slate-800 flex justify-center items-baseline" id="pm25Value">
+                            0<span class="text-[10px] font-semibold text-slate-400 ml-0.5">μg</span>
+                        </p>
+                    </div>
+                    <div class="bg-white border border-slate-100 rounded-[1.5rem] p-4 text-center shadow-sm">
+                        <i class="fas fa-sun text-orange-500 text-xl mb-2 opacity-80"></i>
+                        <p class="text-[10px] font-bold text-slate-400 mb-1 tracking-wide">자외선 지수</p>
+                        <p class="text-base font-black text-slate-800 mt-1" id="uvValue">낮음</p>
+                    </div>
+                </div>
+
+                <!-- 체크리스트 섹션 -->
+                <div class="space-y-4 pt-2">
+                    <h3 class="text-[12px] font-bold text-slate-400 px-2 flex items-center gap-2 uppercase tracking-widest">
+                        <div class="w-1.5 h-1.5 bg-indigo-500 rounded-full"></div>
+                        Action Plan
+                    </h3>
+                    <div id="suggestionsList" class="space-y-3"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <footer class="mt-8 text-slate-400 text-[11px] text-center leading-relaxed font-medium pb-8">
+        Designed for Premium Experience<br/>
+        <span class="opacity-60">Real-time Data by OpenWeatherMap API</span>
+    </footer>
+
+    <script>
+        const API_KEY = "50ab71426a9e8beb700f168a884437b8";
+
+        // 🕒 실시간 시계 로직
+        function updateClock() {
+            const now = new Date();
+            const options = { year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: true };
+            document.getElementById('liveClock').innerText = now.toLocaleString('ko-KR', options);
+        }
+        setInterval(updateClock, 1000);
+        updateClock();
+
+        // 푸시 알림
+        function requestNotificationPermission() {
+            if ("Notification" in window) {
+                Notification.requestPermission().then(permission => {
+                    if (permission === "granted") alert("푸시 알림이 활성화되었습니다!");
+                });
+            } else {
+                alert("이 브라우저는 푸시 알림을 지원하지 않습니다.");
+            }
+        }
+
+        function sendPushNotification(title, body) {
+            if ("Notification" in window && Notification.permission === "granted") {
+                new Notification(title, { body: body, icon: "https://openweathermap.org/img/wn/10d.png" });
+            }
+        }
+
+        // GPS 버튼 클릭 시
+        function getLocation() {
+            if (navigator.geolocation) {
+                showLoading(true, 'gps');
+                navigator.geolocation.getCurrentPosition(
+                    position => fetchWeatherData(position.coords.latitude, position.coords.longitude, null),
+                    error => {
+                        showLoading(false);
+                        showError('위치 권한을 허용해주시거나 아래 검색창을 이용해주세요.');
+                    }
+                );
+            } else {
+                showError('현재 브라우저에서 GPS 기능을 지원하지 않습니다.');
+            }
+        }
+
+        // 도시 검색 버튼 클릭 시
+        function fetchWeatherByCity() {
+            const city = document.getElementById('cityInput').value.trim();
+            if (!city) return showError('도시 이름을 입력해주세요.');
+            fetchWeatherData(null, null, city);
+        }
+
+        // 데이터 호출 및 분석
+        async function fetchWeatherData(lat, lon, city) {
+            // 버튼을 누른 곳(gps인지 검색인지)에 맞게 로딩 애니메이션 실행
+            showLoading(true, city ? 'search' : 'gps');
+            const errorBox = document.getElementById('errorBox');
+            const initScreen = document.getElementById('initScreen');
+            const resultScreen = document.getElementById('resultScreen');
+
+            try {
+                let weatherUrl = city 
+                    ? `https://api.openweathermap.org/data/2.5/weather?q=${city}&appid=${API_KEY}&units=metric`
+                    : `https://api.openweathermap.org/data/2.5/weather?lat=${lat}&lon=${lon}&appid=${API_KEY}&units=metric`;
+
+                const weatherRes = await fetch(weatherUrl);
+                if (!weatherRes.ok) throw new Error('날씨 데이터를 가져올 수 없습니다. 영문 도시명을 확인해주세요.');
+                const weatherData = await weatherRes.json();
+                
+                const currentLat = weatherData.coord.lat;
+                const currentLon = weatherData.coord.lon;
+                const cityName = weatherData.name;
+
+                const forecastRes = await fetch(`https://api.openweathermap.org/data/2.5/forecast?lat=${currentLat}&lon=${currentLon}&appid=${API_KEY}`);
+                const forecastData = await forecastRes.json();
+
+                const airRes = await fetch(`https://api.openweathermap.org/data/2.5/air_pollution/forecast?lat=${currentLat}&lon=${currentLon}&appid=${API_KEY}`);
+                const airData = await airRes.json();
+
+                // === 분석 (오늘 자정까지 기준) ===
+                const temp = Math.round(weatherData.main.temp);
+                const currentCondition = weatherData.weather[0].main;
+                
+                const now = new Date();
+                const endOfDay = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 23, 59, 59).getTime() / 1000;
+                
+                let todayForecasts = forecastData.list.filter(item => item.dt <= endOfDay);
+                if (todayForecasts.length === 0) todayForecasts = [forecastData.list[0]]; 
+
+                let maxPop = 0;
+                let willRain = currentCondition.toLowerCase().includes('rain');
+                todayForecasts.forEach(item => {
+                    if (item.pop > maxPop) maxPop = item.pop;
+                    if (item.weather[0].main.toLowerCase().includes('rain')) willRain = true;
+                });
+                const popPercent = Math.round(maxPop * 100);
+
+                let todayAir = airData.list.filter(item => item.dt <= endOfDay);
+                if (todayAir.length === 0) todayAir = [airData.list[0]];
+
+                let maxAqi = 1;
+                let maxPm25 = 0;
+                todayAir.forEach(item => {
+                    if (item.main.aqi > maxAqi) maxAqi = item.main.aqi;
+                    if (item.components.pm2_5 > maxPm25) maxPm25 = item.components.pm2_5;
+                });
+                maxPm25 = Math.round(maxPm25);
+
+                const clouds = weatherData.clouds ? weatherData.clouds.all : 0;
+                const isDay = weatherData.sys && (weatherData.dt > weatherData.sys.sunrise && weatherData.dt < weatherData.sys.sunset);
+                let uvLevel = "낮음";
+                let needSunscreen = false;
+
+                if (isDay) {
+                    if (clouds < 20) { uvLevel = "매우 높음"; needSunscreen = true; } 
+                    else if (clouds < 50) { uvLevel = "높음"; needSunscreen = true; } 
+                    else if (clouds < 80) { uvLevel = "보통"; needSunscreen = false; }
+                }
+
+                // UI 업데이트
+                document.getElementById('cityName').innerText = cityName.toUpperCase();
+                document.getElementById('temperature').innerText = temp;
+                document.getElementById('weatherMain').innerText = currentCondition;
+                document.getElementById('weatherDesc').innerText = weatherData.weather[0].description;
+                document.getElementById('popValue').innerText = `${popPercent}%`;
+                document.getElementById('pm25Value').innerHTML = `${maxPm25}<span class="text-[11px] font-semibold text-slate-400 ml-0.5">μg</span>`;
+                document.getElementById('uvValue').innerText = uvLevel;
+
+                const iconMap = { 'Clear': 'fa-sun text-orange-500', 'Clouds': 'fa-cloud text-slate-400', 'Rain': 'fa-cloud-showers-heavy text-blue-500', 'Snow': 'fa-snowflake text-indigo-300' };
+                document.getElementById('weatherIcon').className = `fas ${iconMap[currentCondition] || 'fa-cloud text-slate-400'}`;
+
+                // Action Plan 생성
+                const suggestions = [];
+                
+                const needUmbrella = willRain || popPercent >= 40;
+                suggestions.push({
+                    needed: needUmbrella, label: '우산 챙기기', icon: "fa-umbrella", color: needUmbrella ? "text-blue-500" : "text-slate-300",
+                    msg: needUmbrella ? `오늘 자정까지 비 소식이 있습니다 (강수 확률 ${popPercent}%). 우산을 꼭 챙겨서 외출하세요.` : "오늘 남은 시간 동안 비 예보가 없어 우산 없이 가볍게 외출하셔도 좋습니다."
+                });
+
+                const needMask = maxAqi >= 3 || maxPm25 >= 35;
+                suggestions.push({
+                    needed: needMask, label: '마스크 착용', icon: "fa-head-side-mask", color: needMask ? "text-amber-500" : "text-slate-300",
+                    msg: needMask ? `오늘 남은 시간대 미세먼지 농도가 최고 ${maxPm25}μg까지 올라갑니다. 호흡기 보호를 위해 마스크를 착용하세요.` : `오늘 하루 동안 공기질이 전반적으로 쾌적하게 유지됩니다.`
+                });
+
+                suggestions.push({
+                    needed: needSunscreen, label: '자외선 차단', icon: "fa-sun", color: needSunscreen ? "text-orange-500" : "text-slate-300",
+                    msg: needSunscreen ? `현재 자외선 지수가 '${uvLevel}' 수준으로 강합니다. 피부 보호를 위해 외출 전 선크림을 꼼꼼히 발라주세요.` : (isDay ? "구름이 많아 자외선이 비교적 약한 편입니다." : "해가 져서 자외선이 없는 시간대입니다.")
+                });
+
+                // 리스트 렌더링
+                const suggestionsList = document.getElementById('suggestionsList');
+                suggestionsList.innerHTML = '';
+                let pushMsg = ""; 
+
+                suggestions.forEach(s => {
+                    if(s.needed) pushMsg += `[${s.label}] `; 
+                    const cardClass = s.needed ? 'bg-white border-indigo-100 shadow-md shadow-indigo-50/50 scale-[1.01]' : 'bg-slate-50/80 border-transparent opacity-70 grayscale-[0.3]';
+                    const iconBgClass = s.needed ? 'bg-indigo-50/80' : 'bg-white';
+                    const labelClass = s.needed ? 'text-indigo-600' : 'text-slate-400';
+                    const msgClass = s.needed ? 'font-medium text-slate-700' : 'font-normal text-slate-500';
+                    const checkIcon = s.needed ? '<i class="fas fa-check-circle text-emerald-500 text-xl"></i>' : '<i class="fas fa-times-circle text-slate-200 text-xl"></i>';
+
+                    suggestionsList.innerHTML += `
+                        <div class="flex items-start gap-4 p-5 rounded-2xl border transition-all duration-300 ${cardClass}">
+                            <div class="p-3 rounded-[1rem] ${iconBgClass} flex justify-center items-center shrink-0 w-12 h-12 shadow-sm">
+                                <i class="fas ${s.icon} ${s.color} text-xl"></i>
+                            </div>
+                            <div class="flex-1 min-w-0 pt-0.5">
+                                <p class="text-[11px] font-extrabold uppercase tracking-widest ${labelClass}">${s.label}</p>
+                                <p class="text-[13px] leading-relaxed mt-1 ${msgClass} keep-all">${s.msg}</p>
+                            </div>
+                            <div class="shrink-0 pt-1">${checkIcon}</div>
+                        </div>`;
+                });
+
+                errorBox.classList.add('hidden');
+                initScreen.classList.add('hidden');
+                resultScreen.classList.remove('hidden');
+
+                if(pushMsg !== "") sendPushNotification(`오늘의 필수품 알림`, `외출 전 챙기세요: ${pushMsg}`);
+
+            } catch (err) {
+                showError(err.message);
+            } finally {
+                showLoading(false);
+            }
+        }
+
+        // 로딩 스피너 제어 (누른 버튼에 따라 다르게 돔)
+        function showLoading(isLoading, type = 'search') {
+            const searchBtn = document.getElementById('searchBtn');
+            const searchIcon = document.getElementById('searchIcon');
+            const loadingIcon = document.getElementById('loadingIcon');
+            const gpsBtn = document.getElementById('gpsBtn');
+            const gpsIcon = document.getElementById('gpsIcon');
+            const gpsLoading = document.getElementById('gpsLoading');
+            const cityInput = document.getElementById('cityInput');
+
+            if (isLoading) {
+                searchBtn.disabled = true; gpsBtn.disabled = true; cityInput.disabled = true;
+                if (type === 'gps') {
+                    gpsIcon.classList.add('hidden'); gpsLoading.classList.remove('hidden'); gpsBtn.classList.add('opacity-80');
+                } else {
+                    searchIcon.classList.add('hidden'); loadingIcon.classList.remove('hidden');
+                }
+            } else {
+                searchBtn.disabled = false; gpsBtn.disabled = false; cityInput.disabled = false;
+                gpsIcon.classList.remove('hidden'); gpsLoading.classList.add('hidden'); gpsBtn.classList.remove('opacity-80');
+                searchIcon.classList.remove('hidden'); loadingIcon.classList.add('hidden');
+            }
+        }
+
+        function showError(msg) {
+            document.getElementById('errorText').innerText = msg;
+            document.getElementById('errorBox').classList.remove('hidden');
+            document.getElementById('initScreen').classList.remove('hidden');
+            document.getElementById('resultScreen').classList.add('hidden');
+        }
+    </script>
+</body>
+</html>
