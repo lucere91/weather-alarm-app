@@ -9,103 +9,94 @@
     <style>
         /* 프리미엄 UI를 위한 커스텀 스타일 */
         @import url('https://cdn.jsdelivr.net/gh/orioncactus/pretendard/dist/web/static/pretendard.css');
-        body { font-family: 'Pretendard', sans-serif; }
+        body { font-family: 'Pretendard', sans-serif; transition: background 0.8s ease; }
+        
         .glass-card {
             background: rgba(255, 255, 255, 0.98);
             backdrop-filter: blur(12px);
             border: 1px solid rgba(255, 255, 255, 0.8);
         }
         .premium-shadow {
-            box-shadow: 0 20px 40px -15px rgba(0, 0, 0, 0.05), 0 0 25px 0 rgba(79, 70, 229, 0.08);
+            box-shadow: 0 20px 40px -15px rgba(0, 0, 0, 0.05), 0 0 25px 0 rgba(0, 0, 0, 0.03);
         }
-        /* 한글 자동 줄바꿈 최적화 */
-        .keep-all { word-break: keep-all; }
         
-        /* 버튼 클릭 시 눌리는 효과 */
+        /* 한글 줄바꿈 최적화 및 텍스트 강조 */
+        .keep-all { word-break: keep-all; }
+        .highlight-text { font-weight: 800; color: #1e293b; border-bottom: 2px solid rgba(99, 102, 241, 0.2); }
+        
+        /* 테마 전환 애니메이션 */
+        .theme-transition { transition: all 0.8s ease; }
+        
+        /* 버튼 클릭 효과 */
         .btn-press:active { transform: scale(0.98); }
         
-        /* 산뜻한 버튼 그라데이션 애니메이션 */
-        .btn-gradient-hover {
-            background-size: 200% auto;
-            transition: 0.5s;
-        }
-        .btn-gradient-hover:hover {
-            background-position: right center;
-        }
+        /* 가로 스크롤 숨김 (관심 운동 리스트용) */
+        .scrollbar-hide::-webkit-scrollbar { display: none; }
+        .scrollbar-hide { -ms-overflow-style: none; scrollbar-width: none; }
     </style>
 </head>
-<body class="bg-gradient-to-br from-slate-100 to-slate-200 min-h-screen flex flex-col items-center justify-center p-4 text-slate-800">
-
-    <!-- 🌟 위치 권한 안내 팝업 (모달) -->
-    <div id="locationPopup" class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 backdrop-blur-sm opacity-0 pointer-events-none transition-opacity duration-300 hidden">
-        <div class="bg-white rounded-[2rem] p-7 w-[85%] max-w-[320px] text-center shadow-2xl transform scale-95 transition-transform duration-300" id="locationPopupCard">
-            <div class="w-14 h-14 bg-indigo-50 rounded-full flex items-center justify-center mx-auto mb-4">
-                <i class="fas fa-map-marker-alt text-indigo-500 text-2xl"></i>
-            </div>
-            <h3 class="text-[15px] font-bold text-slate-800 mb-2">위치 권한이 필요합니다</h3>
-            <p class="text-[13px] text-slate-500 mb-6 keep-all leading-relaxed">
-                현재 계신 곳의 정확한 날씨 가이드를 제공해드리기 위해 브라우저의 <b>위치 정보 접근 권한</b>을 허용해주세요.
-            </p>
-            <button onclick="closeLocationPopup()" class="w-full bg-slate-800 hover:bg-slate-900 text-white font-bold py-3.5 rounded-xl transition-all btn-press text-[13px]">
-                확인
-            </button>
-        </div>
-    </div>
+<body id="appBody" class="bg-gradient-to-br from-slate-100 to-slate-200 min-h-screen flex flex-col items-center justify-center p-4 text-slate-800 theme-transition">
 
     <div class="w-full max-w-md glass-card rounded-[2.5rem] premium-shadow overflow-hidden">
         
-        <!-- 프리미엄 헤더 섹션 -->
-        <div class="bg-gradient-to-br from-indigo-900 via-indigo-800 to-violet-900 p-8 pb-10 text-white relative overflow-hidden">
+        <!-- 동적 테마가 적용될 헤더 영역 -->
+        <div id="headerCard" class="bg-gradient-to-br from-indigo-900 via-indigo-800 to-violet-900 p-8 pb-10 text-white relative overflow-hidden theme-transition">
             <div class="relative z-10 flex justify-between items-start">
                 <div>
-                    <h1 class="text-2xl font-extrabold mb-2 tracking-tight">외출 준비 알리미</h1>
-                    <div class="inline-flex items-center gap-1.5 bg-white/10 backdrop-blur-md px-3 py-1.5 rounded-xl border border-white/10">
-                        <i class="far fa-clock text-indigo-200 text-sm"></i>
-                        <span id="liveClock" class="text-indigo-50 text-[13px] font-medium tracking-wide">시간 로딩중...</span>
+                    <h1 class="text-2xl font-extrabold mb-2 tracking-tight">✨ 완벽한 외출 가이드</h1>
+                    <div class="inline-flex items-center gap-1.5 bg-white/10 backdrop-blur-md px-3 py-1.5 rounded-xl border border-white/10 shadow-sm">
+                        <i class="far fa-clock text-white/80 text-sm"></i>
+                        <span id="liveClock" class="text-white/90 text-[13px] font-semibold tracking-wide">시간 로딩중...</span>
                     </div>
                 </div>
                 <button onclick="requestNotificationPermission()" class="w-11 h-11 bg-white/10 hover:bg-white/20 backdrop-blur-md rounded-2xl flex items-center justify-center border border-white/20 shadow-inner transition-all text-white btn-press" title="푸시 알림 권한 켜기">
                     <i class="fas fa-bell text-lg"></i>
                 </button>
             </div>
-            <div class="absolute -top-10 -right-10 w-40 h-40 bg-indigo-500 rounded-full mix-blend-multiply filter blur-2xl opacity-50"></div>
-            <div class="absolute -bottom-10 -left-10 w-40 h-40 bg-violet-500 rounded-full mix-blend-multiply filter blur-2xl opacity-50"></div>
+            
+            <!-- 장식용 배경 원 -->
+            <div id="decorCircle1" class="absolute -top-10 -right-10 w-40 h-40 bg-indigo-500 rounded-full mix-blend-multiply filter blur-2xl opacity-50 theme-transition"></div>
+            <div id="decorCircle2" class="absolute -bottom-10 -left-10 w-40 h-40 bg-violet-500 rounded-full mix-blend-multiply filter blur-2xl opacity-50 theme-transition"></div>
         </div>
 
         <div class="p-6 md:p-8 -mt-4 relative z-20 bg-white rounded-t-[2rem]">
             
-            <!-- 🌟 명확하게 분리된 검색 UI 영역 -->
             <div id="searchContainer" class="mb-2">
-                
-                <!-- 방법 1: GPS 기반 현재 위치 검색 (디자인 산뜻하게 변경!) -->
-                <button onclick="getLocation()" id="gpsBtn" class="w-full flex flex-col items-center justify-center gap-1 bg-gradient-to-r from-sky-400 via-blue-500 to-indigo-500 text-white p-4 rounded-2xl transition-all shadow-lg shadow-blue-200 btn-press btn-gradient-hover relative overflow-hidden">
+                <!-- 관심 운동 선택 영역 -->
+                <div class="mb-5">
+                    <p class="text-[12px] font-bold text-slate-400 mb-2 px-1">관심 야외 운동 (선택)</p>
+                    <div class="grid grid-cols-4 gap-2" id="sportsSelector">
+                        <!-- JS에서 버튼들이 렌더링 됨 -->
+                    </div>
+                </div>
+
+                <button onclick="getLocation()" id="gpsBtn" class="w-full flex flex-col items-center justify-center gap-1 bg-gradient-to-r from-yellow-400 to-amber-500 hover:from-yellow-500 hover:to-amber-600 text-slate-800 p-4 rounded-2xl transition-all shadow-lg shadow-amber-200/50 btn-press group relative overflow-hidden">
+                    <div class="absolute inset-0 bg-white/20 opacity-0 group-hover:opacity-100 transition-opacity"></div>
                     <div class="flex items-center gap-3 font-bold relative z-10">
-                        <div class="w-8 h-8 rounded-full bg-white/30 flex items-center justify-center animate-bounce shadow-sm" style="animation-duration: 2s;">
-                            <i class="fas fa-location-crosshairs text-white text-[15px]" id="gpsIcon"></i>
+                        <div class="w-8 h-8 rounded-full bg-white/40 flex items-center justify-center animate-pulse shadow-sm text-amber-700">
+                            <i class="fas fa-location-crosshairs text-[15px]" id="gpsIcon"></i>
                         </div>
                         <i class="fas fa-spinner fa-spin hidden text-lg" id="gpsLoading"></i>
-                        <span class="tracking-wide text-[16px] drop-shadow-sm">내 위치로 날씨 가이드 받기</span>
+                        <span class="tracking-wide text-[16px]">현재 위치로 맞춤 가이드 받기</span>
                     </div>
-                    <span class="text-[11px] text-blue-50 font-medium relative z-10 mt-0.5 opacity-90">현재 위치의 구/동을 정밀 분석합니다</span>
+                    <span class="text-[11px] text-amber-900/70 font-medium relative z-10 mt-0.5">클릭 한 번으로 동네 날씨와 필수품을 확인하세요</span>
                 </button>
 
-                <!-- 구분선 -->
                 <div class="flex items-center gap-4 my-5">
                     <div class="h-px bg-slate-100 flex-1"></div>
                     <span class="text-[11px] font-bold text-slate-300 uppercase tracking-widest">or</span>
                     <div class="h-px bg-slate-100 flex-1"></div>
                 </div>
 
-                <!-- 방법 2: 도시 명칭 검색 -->
                 <div class="flex gap-2">
-                    <div class="flex-1 flex items-center bg-slate-50 rounded-2xl px-4 border border-slate-200 focus-within:border-indigo-400 focus-within:ring-4 focus-within:ring-indigo-50 transition-all shadow-sm">
+                    <div class="flex-1 flex items-center bg-slate-50 rounded-2xl px-4 border border-slate-200 focus-within:border-slate-400 focus-within:bg-white transition-all shadow-sm">
                         <i class="fas fa-search text-slate-400 mr-2"></i>
-                        <input type="text" id="cityInput" placeholder="도시명 검색 (예: Seoul)" 
+                        <input type="text" id="cityInput" placeholder="도시명 검색 (예: Seoul, Busan)" 
                                class="w-full py-3.5 bg-transparent outline-none text-slate-700 text-sm font-medium placeholder:text-slate-400"
                                onkeypress="if(event.key === 'Enter') fetchWeatherByCity()">
                     </div>
                     <button onclick="fetchWeatherByCity()" id="searchBtn"
-                            class="bg-indigo-600 hover:bg-indigo-700 text-white w-14 rounded-2xl flex items-center justify-center transition-all shadow-md btn-press">
+                            class="bg-slate-800 hover:bg-slate-900 text-white w-14 rounded-2xl flex items-center justify-center transition-all shadow-md btn-press">
                         <i class="fas fa-arrow-right" id="searchIcon"></i>
                         <i class="fas fa-spinner fa-spin hidden" id="loadingIcon"></i>
                     </button>
@@ -121,30 +112,32 @@
                 <p class="text-[13px] font-medium">버튼을 눌러 오늘의 외출 필수품을 확인하세요.</p>
             </div>
 
-            <!-- 🌟 결과 화면 -->
             <div id="resultScreen" class="hidden space-y-7 mt-6">
                 
-                <div class="relative bg-white border border-slate-100 p-7 rounded-[2rem] shadow-sm overflow-hidden flex justify-between items-center">
-                    <div class="relative z-10 max-w-[60%]">
-                        <div class="flex items-center gap-2 text-indigo-600 font-bold text-[13px] mb-2 tracking-wider">
+                <!-- 기온 및 날씨 정보 카드 -->
+                <div class="relative bg-white border border-slate-100 p-6 rounded-[2rem] shadow-sm overflow-hidden flex justify-between items-center">
+                    <div class="relative z-10 w-1/2">
+                        <div class="flex items-center gap-2 text-slate-500 font-bold text-[12px] mb-2 tracking-wider">
                             <i class="fas fa-map-marker-alt"></i>
-                            <span id="cityName" class="truncate keep-all leading-tight">SEOUL</span>
+                            <span id="cityName">SEOUL</span>
                         </div>
-                        <div class="flex items-baseline gap-1 tracking-tighter">
-                            <span id="temperature" class="text-6xl font-black text-slate-800">0</span>
-                            <span class="text-3xl font-bold text-slate-300">°C</span>
+                        <div class="flex items-baseline gap-1 tracking-tighter mb-1">
+                            <span id="temperature" class="text-5xl font-black text-slate-800">0</span>
+                            <span class="text-2xl font-bold text-slate-300">°C</span>
                         </div>
                     </div>
-                    <div class="text-right relative z-10 flex flex-col items-end shrink-0">
-                        <div class="w-14 h-14 bg-indigo-50 rounded-2xl flex items-center justify-center mb-3 text-indigo-500 text-3xl shadow-inner border border-indigo-100/50">
-                            <i id="weatherIcon" class="fas fa-cloud"></i>
+                    
+                    <div class="text-right relative z-10 flex flex-col items-end w-1/2 pl-4">
+                        <div class="w-14 h-14 bg-slate-50 rounded-2xl flex items-center justify-center mb-3 text-3xl shadow-inner border border-slate-100">
+                            <i id="weatherIcon" class="fas fa-cloud text-slate-400"></i>
                         </div>
-                        <p id="weatherMain" class="font-bold text-slate-800 text-lg">Clear</p>
-                        <p id="weatherDesc" class="text-[13px] text-indigo-500 font-semibold mt-0.5 keep-all">맑음</p>
+                        <p id="weatherMain" class="font-bold text-slate-800 text-[14px] keep-all leading-snug">날씨를 불러오는 중...</p>
+                        <p id="weatherDesc" class="text-[12px] text-slate-400 mt-0.5 font-medium"></p>
                     </div>
-                    <div class="absolute -right-10 -bottom-10 w-40 h-40 border-[20px] border-slate-50 rounded-full opacity-50 pointer-events-none"></div>
+                    <div class="absolute -right-10 -bottom-10 w-40 h-40 border-[20px] border-slate-50/50 rounded-full opacity-50 pointer-events-none"></div>
                 </div>
 
+                <!-- 강수, 미세먼지, 자외선 요약 -->
                 <div class="grid grid-cols-3 gap-3">
                     <div class="bg-white border border-slate-100 rounded-[1.5rem] p-4 text-center shadow-sm">
                         <i class="fas fa-umbrella text-blue-500 text-xl mb-2 opacity-80"></i>
@@ -163,12 +156,19 @@
                     </div>
                 </div>
 
+                <!-- 명확해진 Action Plan -->
                 <div class="space-y-4 pt-2">
-                    <h3 class="text-[13px] font-bold text-slate-500 px-2 flex items-center gap-2 tracking-wide">
-                        <div class="w-1.5 h-1.5 bg-indigo-500 rounded-full"></div>
-                        오늘의 외출 가이드
+                    <h3 class="text-[12px] font-bold text-slate-400 px-2 flex items-center gap-2 uppercase tracking-widest">
+                        <div class="w-1.5 h-1.5 bg-slate-800 rounded-full"></div>
+                        오늘의 행동 가이드
                     </h3>
                     <div id="suggestionsList" class="space-y-3"></div>
+                    
+                    <!-- 두 번째 장(결과 화면)을 깔끔하게 유지하기 위한 '돌아가기' 버튼 -->
+                    <button onclick="resetSearch()" class="w-full mt-6 bg-slate-50 hover:bg-slate-100 text-slate-500 font-bold py-4 rounded-2xl transition-all shadow-sm border border-slate-200 flex justify-center items-center gap-2 btn-press">
+                        <i class="fas fa-rotate-left"></i>
+                        운동 및 위치 다시 선택하기
+                    </button>
                 </div>
             </div>
         </div>
@@ -176,12 +176,53 @@
     
     <footer class="mt-8 text-slate-400 text-[11px] text-center leading-relaxed font-medium pb-8">
         Designed for Premium Experience<br/>
-        <span class="opacity-60">Data by OpenWeatherMap & OpenStreetMap</span>
+        <span class="opacity-60">Real-time Data by OpenWeatherMap API</span>
     </footer>
 
     <script>
         const API_KEY = "50ab71426a9e8beb700f168a884437b8";
 
+        // === 관심 운동 로직 (8종 2줄 Grid로 개편) ===
+        const sportsData = [
+            { id: 'running', name: '러닝', icon: 'fa-person-running' },
+            { id: 'walking', name: '산책', icon: 'fa-shoe-prints' },
+            { id: 'hiking', name: '등산', icon: 'fa-person-hiking' },
+            { id: 'cycling', name: '자전거', icon: 'fa-bicycle' },
+            { id: 'golf', name: '골프', icon: 'fa-golf-ball-tee' },
+            { id: 'tennis', name: '테니스', icon: 'fa-baseball' },
+            { id: 'soccer', name: '축구', icon: 'fa-futbol' },
+            { id: 'basketball', name: '농구', icon: 'fa-basketball' }
+        ];
+        let currentSport = null;
+
+        function initSports() {
+            const container = document.getElementById('sportsSelector');
+            container.innerHTML = sportsData.map(sport => `
+                <button onclick="toggleSport('${sport.id}')" id="btn-sport-${sport.id}" class="w-full py-2.5 rounded-[1rem] border border-slate-200 text-slate-500 bg-white text-[11px] font-bold flex flex-col items-center justify-center gap-1.5 transition-all hover:bg-slate-50 shadow-sm">
+                    <i class="fas ${sport.icon} text-[16px]"></i>
+                    <span class="tracking-tight">${sport.name}</span>
+                </button>
+            `).join('');
+        }
+
+        function toggleSport(id) {
+            currentSport = currentSport === id ? null : id; // 동일한 버튼 클릭 시 선택 해제
+            sportsData.forEach(sport => {
+                const btn = document.getElementById(`btn-sport-${sport.id}`);
+                if (currentSport === sport.id) {
+                    btn.classList.add('bg-indigo-500', 'text-white', 'border-indigo-500', 'shadow-md', 'shadow-indigo-200/50', 'scale-[1.02]');
+                    btn.classList.remove('bg-white', 'text-slate-500', 'border-slate-200', 'hover:bg-slate-50', 'shadow-sm');
+                } else {
+                    btn.classList.remove('bg-indigo-500', 'text-white', 'border-indigo-500', 'shadow-md', 'shadow-indigo-200/50', 'scale-[1.02]');
+                    btn.classList.add('bg-white', 'text-slate-500', 'border-slate-200', 'hover:bg-slate-50', 'shadow-sm');
+                }
+            });
+        }
+        
+        // 페이지 로드 시 운동 버튼 초기화
+        document.addEventListener('DOMContentLoaded', initSports);
+
+        // 🕒 실시간 시계 로직
         function updateClock() {
             const now = new Date();
             const options = { year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: true };
@@ -190,6 +231,7 @@
         setInterval(updateClock, 1000);
         updateClock();
 
+        // 푸시 알림
         function requestNotificationPermission() {
             if ("Notification" in window) {
                 Notification.requestPermission().then(permission => {
@@ -206,31 +248,90 @@
             }
         }
 
-        // 팝업 애니메이션 제어 함수
-        function showLocationPopup() {
-            const popup = document.getElementById('locationPopup');
-            const card = document.getElementById('locationPopupCard');
-            popup.classList.remove('hidden');
-            setTimeout(() => {
-                popup.classList.remove('opacity-0', 'pointer-events-none');
-                popup.classList.add('opacity-100', 'pointer-events-auto');
-                card.classList.remove('scale-95');
-                card.classList.add('scale-100');
-            }, 10);
+        // 테마 변경 로직 (날씨에 맞춰 배경/색상 동적 변경)
+        function updateTheme(weatherCondition) {
+            const body = document.getElementById('appBody');
+            const header = document.getElementById('headerCard');
+            const circle1 = document.getElementById('decorCircle1');
+            const circle2 = document.getElementById('decorCircle2');
+
+            // 기존 색상 클래스 초기화용 정규식
+            const bgGradientRegex = /bg-gradient-to-[a-z]+|from-[a-z]+-\d+|via-[a-z]+-\d+|to-[a-z]+-\d+|bg-[a-z]+-\d+/g;
+            
+            body.className = body.className.replace(bgGradientRegex, '').trim();
+            header.className = header.className.replace(bgGradientRegex, '').trim();
+            circle1.className = circle1.className.replace(bgGradientRegex, '').trim();
+            circle2.className = circle2.className.replace(bgGradientRegex, '').trim();
+
+            const themes = {
+                'Default': { // 초기화 시 원래 프리미엄 보라색으로 복구
+                    body: 'bg-gradient-to-br from-slate-100 to-slate-200',
+                    header: 'bg-gradient-to-br from-indigo-900 via-indigo-800 to-violet-900',
+                    c1: 'bg-indigo-500', c2: 'bg-violet-500'
+                },
+                'Clear': {
+                    body: 'bg-gradient-to-br from-amber-50 to-orange-100',
+                    header: 'bg-gradient-to-br from-orange-400 via-amber-500 to-yellow-500',
+                    c1: 'bg-orange-300', c2: 'bg-yellow-300'
+                },
+                'Rain': {
+                    body: 'bg-gradient-to-br from-blue-50 to-indigo-100',
+                    header: 'bg-gradient-to-br from-blue-700 via-indigo-800 to-blue-900',
+                    c1: 'bg-blue-500', c2: 'bg-indigo-500'
+                },
+                'Drizzle': {
+                    body: 'bg-gradient-to-br from-blue-50 to-sky-100',
+                    header: 'bg-gradient-to-br from-blue-600 via-sky-600 to-blue-800',
+                    c1: 'bg-blue-400', c2: 'bg-sky-400'
+                },
+                'Snow': {
+                    body: 'bg-gradient-to-br from-sky-50 to-slate-100',
+                    header: 'bg-gradient-to-br from-sky-400 via-blue-400 to-indigo-400',
+                    c1: 'bg-sky-200', c2: 'bg-white'
+                },
+                'Thunderstorm': {
+                    body: 'bg-gradient-to-br from-slate-200 to-gray-300',
+                    header: 'bg-gradient-to-br from-gray-800 via-slate-800 to-black',
+                    c1: 'bg-purple-600', c2: 'bg-gray-600'
+                },
+                'Clouds': {
+                    body: 'bg-gradient-to-br from-slate-100 to-slate-200',
+                    header: 'bg-gradient-to-br from-slate-600 via-slate-700 to-slate-800',
+                    c1: 'bg-slate-500', c2: 'bg-gray-500'
+                },
+                'Mist': {
+                    body: 'bg-gradient-to-br from-gray-100 to-slate-200',
+                    header: 'bg-gradient-to-br from-gray-500 via-slate-500 to-gray-600',
+                    c1: 'bg-gray-400', c2: 'bg-slate-400'
+                }
+            };
+
+            // 해당하는 테마가 없으면 Clouds(기본 흐림/안개)로 폴백
+            const theme = themes[weatherCondition] || themes['Clouds'];
+
+            body.classList.add(...theme.body.split(' '));
+            header.classList.add(...theme.header.split(' '));
+            circle1.classList.add(theme.c1);
+            circle2.classList.add(theme.c2);
         }
 
-        function closeLocationPopup() {
-            const popup = document.getElementById('locationPopup');
-            const card = document.getElementById('locationPopupCard');
-            popup.classList.remove('opacity-100', 'pointer-events-auto');
-            popup.classList.add('opacity-0', 'pointer-events-none');
-            card.classList.remove('scale-100');
-            card.classList.add('scale-95');
-            setTimeout(() => {
-                popup.classList.add('hidden');
-            }, 300);
+        // 한국어 친화적 인사말 생성
+        function getFriendlyGreeting(condition) {
+            const greetings = {
+                'Clear': '햇살이 기분 좋은 맑은 날이에요 ☀️',
+                'Rain': '우산이 필요한 비 오는 날이에요 ☔',
+                'Drizzle': '보슬보슬 가벼운 비가 오고 있어요 🌂',
+                'Snow': '새하얀 눈이 펑펑 내리고 있어요 ❄️',
+                'Thunderstorm': '천둥번개를 동반한 궂은 날씨예요 ⛈️',
+                'Clouds': '구름이 머무는 차분한 날이에요 ☁️',
+                'Mist': '시야가 흐린 안개 낀 날이에요 🌫️',
+                'Haze': '안개나 연무로 시야가 흐린 날이에요 🌫️',
+                'Dust': '먼지로 인해 공기가 탁한 날이에요 😷'
+            };
+            return greetings[condition] || '무난하게 외출하기 좋은 날씨예요 🌤️';
         }
 
+        // GPS 버튼 클릭 시
         function getLocation() {
             if (navigator.geolocation) {
                 showLoading(true, 'gps');
@@ -238,8 +339,7 @@
                     position => fetchWeatherData(position.coords.latitude, position.coords.longitude, null),
                     error => {
                         showLoading(false);
-                        // 에러 텍스트 대신 정중한 팝업 호출
-                        showLocationPopup();
+                        showError('위치 권한을 허용해주시거나 아래 검색창을 이용해주세요.');
                     },
                     { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 }
                 );
@@ -248,17 +348,14 @@
             }
         }
 
-        // 앱이 처음 켜질 때 자동으로 위치 탐색 시작
-        window.addEventListener('DOMContentLoaded', () => {
-            getLocation();
-        });
-
+        // 도시 검색 버튼 클릭 시
         function fetchWeatherByCity() {
             const city = document.getElementById('cityInput').value.trim();
             if (!city) return showError('도시 이름을 입력해주세요.');
             fetchWeatherData(null, null, city);
         }
 
+        // 데이터 호출 및 분석
         async function fetchWeatherData(lat, lon, city) {
             showLoading(true, city ? 'search' : 'gps');
             const errorBox = document.getElementById('errorBox');
@@ -266,44 +363,29 @@
             const resultScreen = document.getElementById('resultScreen');
 
             try {
+                // lang=kr 파라미터를 추가하여 API 자체에서 한국어 설명을 받아옵니다.
                 let weatherUrl = city 
                     ? `https://api.openweathermap.org/data/2.5/weather?q=${city}&appid=${API_KEY}&units=metric&lang=kr`
                     : `https://api.openweathermap.org/data/2.5/weather?lat=${lat}&lon=${lon}&appid=${API_KEY}&units=metric&lang=kr`;
 
                 const weatherRes = await fetch(weatherUrl);
-                if (!weatherRes.ok) throw new Error('날씨 데이터를 가져올 수 없습니다. 도시명을 확인해주세요.');
+                if (!weatherRes.ok) throw new Error('날씨 데이터를 가져올 수 없습니다. 지역명을 확인해주세요.');
                 const weatherData = await weatherRes.json();
                 
                 const currentLat = weatherData.coord.lat;
                 const currentLon = weatherData.coord.lon;
                 let displayCityName = weatherData.name;
 
-                // 🌟 [정밀 주소 변환] 구/동 단위 파악을 위해 OpenStreetMap Nominatim API 사용 (무료, Key 불필요)
+                // Reverse Geocoding으로 한국어 행정구역명 가져오기
                 if (!city && lat && lon) {
                     try {
-                        const geoRes = await fetch(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${currentLat}&lon=${currentLon}&zoom=18&addressdetails=1`);
+                        const geoRes = await fetch(`https://api.openweathermap.org/geo/1.0/reverse?lat=${currentLat}&lon=${currentLon}&limit=1&appid=${API_KEY}`);
                         const geoData = await geoRes.json();
-                        
-                        if (geoData && geoData.address) {
-                            const addr = geoData.address;
-                            
-                            // 한국 주소 체계에 맞는 구/동 추출
-                            const gu = addr.borough || addr.county || addr.city_district || '';
-                            const dong = addr.suburb || addr.town || addr.village || addr.quarter || '';
-                            const si = addr.city || addr.province || '';
-                            
-                            let koreanLocation = [];
-                            if (gu) koreanLocation.push(gu);
-                            if (dong) koreanLocation.push(dong);
-                            
-                            if (koreanLocation.length > 0) {
-                                displayCityName = koreanLocation.join(' '); // ex) 마포구 연남동, 영통구 매탄동
-                            } else if (si) {
-                                displayCityName = si; // 구/동이 안나올 경우 시단위 표시
-                            }
+                        if (geoData && geoData.length > 0) {
+                            displayCityName = (geoData[0].local_names && geoData[0].local_names.ko) ? geoData[0].local_names.ko : geoData[0].name;
                         }
                     } catch (e) {
-                        console.warn("구/동 정밀 변환에 실패했습니다. 기본 주소를 사용합니다.", e);
+                        console.warn("행정구역 데이터를 불러오는데 실패했습니다.", e);
                     }
                 }
 
@@ -313,8 +395,10 @@
                 const airRes = await fetch(`https://api.openweathermap.org/data/2.5/air_pollution/forecast?lat=${currentLat}&lon=${currentLon}&appid=${API_KEY}`);
                 const airData = await airRes.json();
 
+                // === 분석 (오늘 자정까지 기준) ===
                 const temp = Math.round(weatherData.main.temp);
-                const currentCondition = weatherData.weather[0].main;
+                const currentCondition = weatherData.weather[0].main; // 테마 및 아이콘 판단용 (영어)
+                const currentDescKorean = weatherData.weather[0].description; // 한국어 상세 설명 (예: "약간의 구름")
                 
                 const now = new Date();
                 const endOfDay = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 23, 59, 59).getTime() / 1000;
@@ -323,22 +407,11 @@
                 if (todayForecasts.length === 0) todayForecasts = [forecastData.list[0]]; 
 
                 let maxPop = 0;
-                let willRain = currentCondition.toLowerCase().includes('rain');
-                let rainDesc = "";
-                
+                let willRain = currentCondition.toLowerCase().includes('rain') || currentCondition.toLowerCase().includes('drizzle');
                 todayForecasts.forEach(item => {
                     if (item.pop > maxPop) maxPop = item.pop;
-                    if (item.weather[0].main.toLowerCase().includes('rain')) {
-                        willRain = true;
-                        if (!rainDesc) rainDesc = item.weather[0].description;
-                    }
+                    if (item.weather[0].main.toLowerCase().includes('rain')) willRain = true;
                 });
-                
-                if (currentCondition.toLowerCase().includes('rain')) {
-                    rainDesc = weatherData.weather[0].description;
-                }
-                if (!rainDesc && willRain) rainDesc = "비";
-                
                 const popPercent = Math.round(maxPop * 100);
 
                 let todayAir = airData.list.filter(item => item.dt <= endOfDay);
@@ -372,11 +445,18 @@
                     else if (clouds < 50) { uvLevel = "높음"; needSunscreen = true; } 
                     else if (clouds < 80) { uvLevel = "보통"; needSunscreen = false; }
                 }
+                
+                // 풍속 데이터 추출 (m/s)
+                const windSpeed = weatherData.wind ? weatherData.wind.speed : 0;
 
+                // 테마 업데이트
+                updateTheme(currentCondition);
+
+                // UI 텍스트 업데이트
                 document.getElementById('cityName').innerText = displayCityName.toUpperCase();
                 document.getElementById('temperature').innerText = temp;
-                document.getElementById('weatherMain').innerText = currentCondition;
-                document.getElementById('weatherDesc').innerText = weatherData.weather[0].description;
+                document.getElementById('weatherMain').innerText = getFriendlyGreeting(currentCondition);
+                document.getElementById('weatherDesc').innerText = `상세: ${currentDescKorean}`;
                 document.getElementById('popValue').innerText = `${popPercent}%`;
                 
                 document.getElementById('pm25Container').innerHTML = `
@@ -388,63 +468,225 @@
                 
                 document.getElementById('uvValue').innerText = uvLevel;
 
-                const iconMap = { 'Clear': 'fa-sun text-orange-500', 'Clouds': 'fa-cloud text-slate-400', 'Rain': 'fa-cloud-showers-heavy text-blue-500', 'Snow': 'fa-snowflake text-indigo-300' };
+                const iconMap = { 
+                    'Clear': 'fa-sun text-orange-500', 
+                    'Clouds': 'fa-cloud text-slate-400', 
+                    'Rain': 'fa-cloud-showers-heavy text-blue-500', 
+                    'Drizzle': 'fa-cloud-rain text-sky-400',
+                    'Snow': 'fa-snowflake text-sky-300',
+                    'Thunderstorm': 'fa-bolt text-purple-500',
+                    'Mist': 'fa-smog text-gray-400'
+                };
                 document.getElementById('weatherIcon').className = `fas ${iconMap[currentCondition] || 'fa-cloud text-slate-400'}`;
 
+                // === 명확하고 구체적인 Action Plan 생성 (기준 가이드 추가) ===
                 const suggestions = [];
                 
                 const needUmbrella = willRain || popPercent >= 40;
                 suggestions.push({
-                    needed: needUmbrella, label: '우산 챙기기', icon: "fa-umbrella", color: needUmbrella ? "text-blue-500" : "text-slate-300",
+                    needed: needUmbrella, 
+                    action: '튼튼한 우산 챙기기', 
+                    icon: "fa-umbrella", 
+                    color: needUmbrella ? "text-blue-500" : "text-slate-300",
+                    criteria: '기준: 강수확률 40% 이상 또는 비 예보',
+                    currentVal: `현재: 강수확률 ${popPercent}% ${willRain ? '(비 내림)' : ''}`,
                     msg: needUmbrella 
-                        ? `<span class="block font-bold text-[13px] text-blue-600 mb-1">우산을 꼭 챙기세요!</span>오늘 남은 시간 동안 <b>${rainDesc}</b> 소식이 있습니다. (강수확률 ${popPercent}%)` 
-                        : `<span class="block font-bold text-[13px] text-slate-500 mb-1">가볍게 외출하세요.</span>오늘 비 예보가 없어 우산이 필요하지 않습니다.`
+                        ? `빗물이 튈 수 있으니 <span class="highlight-text">방수되는 신발이나 어두운 바지</span>를 입는 것을 추천합니다.` 
+                        : "오늘은 비 예보가 없습니다! 우산 없이 가벼운 손으로 편하게 외출하세요."
                 });
 
-                const needMask = maxPm25 > 35;
+                const needMask = maxPm25 > 35; // 36 이상(나쁨)부터
                 suggestions.push({
-                    needed: needMask, label: '마스크 착용', icon: "fa-head-side-mask", color: needMask ? "text-amber-500" : "text-slate-300",
+                    needed: needMask, 
+                    action: 'KF80 이상 마스크 밀착 착용', 
+                    icon: "fa-head-side-mask", 
+                    color: needMask ? "text-amber-500" : "text-slate-300",
+                    criteria: '기준: 초미세먼지 36μg 이상 (나쁨)',
+                    currentVal: `현재: ${maxPm25}μg (${pmLevel})`,
                     msg: needMask 
-                        ? `<span class="block font-bold text-[13px] text-amber-600 mb-1">KF80 이상 마스크 필수!</span>초미세먼지가 '${pmLevel}' 수준(${maxPm25}μg)입니다. 호흡기 보호에 신경 쓰세요.` 
-                        : `<span class="block font-bold text-[13px] text-slate-500 mb-1">마스크 없이도 쾌적해요.</span>초미세먼지가 '${pmLevel}' 수준(${maxPm25}μg)으로 공기질이 좋습니다.`
+                        ? `미세먼지가 나쁨 수준입니다. 일반 마스크가 아닌 <span class="highlight-text">보건용 마스크를 코와 입에 완전히 밀착</span>해서 착용해주세요.` 
+                        : "공기질이 깨끗합니다. 마스크 없이 맑은 공기를 마시며 외출하셔도 좋습니다."
                 });
 
+                // 1. 선크림 및 양산 추천 강화
                 suggestions.push({
-                    needed: needSunscreen, label: '자외선 차단', icon: "fa-sun", color: needSunscreen ? "text-orange-500" : "text-slate-300",
+                    needed: needSunscreen, 
+                    action: '선크림 듬뿍 & 양산 챙기기', 
+                    icon: "fa-sun", 
+                    color: needSunscreen ? "text-orange-500" : "text-slate-300",
+                    criteria: "기준: 낮 시간대 자외선 '높음' 이상",
+                    currentVal: `현재: ${isDay ? uvLevel : '해가 짐'}`,
                     msg: needSunscreen 
-                        ? `<span class="block font-bold text-[13px] text-orange-600 mb-1">선크림을 꼼꼼히 바르세요!</span>현재 자외선 지수가 '${uvLevel}'로 강합니다. 피부를 보호하세요.` 
-                        : `<span class="block font-bold text-[13px] text-slate-500 mb-1">자외선 걱정이 적어요.</span>${isDay ? '구름이 많아 자외선이 비교적 약한 편입니다.' : '해가 져서 자외선이 없는 시간대입니다.'}`
+                        ? `자외선이 강해요! 외출 전 선크림을 충분히 바르고, <span class="highlight-text">직사광선을 막아줄 양산이나 선글라스</span>를 꼭 챙겨주세요.` 
+                        : (isDay ? "자외선이 강하지 않습니다. 가벼운 데일리 선크림 정도만 발라주세요." : "자외선 걱정이 없는 시간대입니다. 편하게 다녀오세요!")
                 });
 
+                // 2. 관심 운동 맞춤 지수 (사용자 선택 시 - 3단계 세분화)
+                let sportOverridden = false;
+                if (currentSport) {
+                    const selected = sportsData.find(s => s.id === currentSport);
+                    let badReasons = [];
+                    let cautionReasons = [];
+                    
+                    // 운동별 방해 요소 평가 (3단계 분류)
+                    if (willRain || popPercent >= 40) badReasons.push("비/우천");
+                    
+                    if (maxPm25 > 75) badReasons.push("미세먼지 매우나쁨");
+                    else if (maxPm25 > 35) cautionReasons.push("미세먼지 나쁨");
+                    
+                    if (temp > 33) badReasons.push("폭염경보");
+                    else if (temp > 28) cautionReasons.push("다소 더운 기온");
+                    
+                    if (temp < 0) badReasons.push("영하의 추위");
+                    else if (temp < 10) cautionReasons.push("쌀쌀한 기온");
+                    
+                    // 강풍 로직
+                    const windSensitiveSports = ['cycling', 'golf', 'tennis', 'soccer', 'basketball'];
+                    if (windSensitiveSports.includes(selected.id)) {
+                        if (windSpeed >= 10) badReasons.push("강풍");
+                        else if (windSpeed >= 7) cautionReasons.push("다소 강한 바람");
+                    }
+
+                    // 자외선 로직 (주의 수준으로 포함)
+                    if (needSunscreen && (uvLevel === "매우 높음" || uvLevel === "높음")) {
+                        cautionReasons.push("강한 자외선");
+                    }
+
+                    let sportAction, sportMsg, sportColor, sportCurrentVal, customCardStyle;
+
+                    if (badReasons.length > 0) { // 🔴 절대적 방해 요소가 있는 경우 (보류)
+                        sportAction = `${selected.name} 대신 실내 활동 권장`;
+                        sportMsg = `현재 <span class="highlight-text">${badReasons.join(', ')}</span>(으)로 인해 야외에서 ${selected.name}을(를) 즐기기에 위험할 수 있습니다. 무리하지 마시고 실내 운동으로 대체해 보세요.`;
+                        sportColor = "text-rose-500";
+                        sportCurrentVal = '보류 권장 🔴';
+                        customCardStyle = { cardBg: 'bg-rose-50/50 border-rose-200 shadow-lg shadow-rose-100/50 scale-[1.01]', labelColor: 'text-rose-900', iconBg: 'bg-white border border-rose-100 shadow-sm', checkIcon: '<i class="fas fa-exclamation-circle text-rose-500 text-xl"></i>' };
+                    } else if (cautionReasons.length > 0) { // 🟡 주의 요소만 있는 경우 (진행 가능)
+                        sportAction = `주의하며 ${selected.name} 즐기기`;
+                        sportMsg = `<span class="highlight-text">${cautionReasons.join(', ')}</span>에 유의(수분섭취, 자외선차단, 마스크 등)한다면 야외 운동도 충분히 가능합니다. 자신의 컨디션에 맞춰 페이스를 조절하세요!`;
+                        sportColor = "text-amber-500";
+                        sportCurrentVal = '주의 필요 🟡';
+                        customCardStyle = { cardBg: 'bg-amber-50/50 border-amber-200 shadow-lg shadow-amber-100/50 scale-[1.01]', labelColor: 'text-amber-900', iconBg: 'bg-white border border-amber-100 shadow-sm', checkIcon: '<i class="fas fa-exclamation-triangle text-amber-500 text-xl"></i>' };
+                    } else { // 🟢 완벽한 날씨
+                        sportAction = `최적의 ${selected.name} 날씨!`;
+                        sportMsg = `공기도 맑고 기온도 적당하여 <span class="highlight-text">${selected.name}을(를) 즐기기에 완벽한 조건</span>입니다. 다치지 않게 즐겁게 다녀오세요!`;
+                        sportColor = "text-indigo-500";
+                        sportCurrentVal = '진행 추천 🟢';
+                        customCardStyle = { cardBg: 'bg-indigo-50/50 border-indigo-200 shadow-lg shadow-indigo-100/50 scale-[1.01]', labelColor: 'text-indigo-900', iconBg: 'bg-white border border-indigo-100 shadow-sm', checkIcon: '<i class="fas fa-check-circle text-indigo-500 text-xl"></i>' };
+                    }
+
+                    suggestions.push({
+                        needed: true,
+                        action: sportAction,
+                        icon: selected.icon,
+                        color: sportColor,
+                        criteria: `맞춤 분석: ${selected.name}`,
+                        currentVal: sportCurrentVal,
+                        msg: sportMsg,
+                        customUI: customCardStyle
+                    });
+                    sportOverridden = true;
+                }
+
+                // 3. 야외/실내 운동 및 활동 맞춤 추천 로직 (기본 가이드 - 3단계 세분화)
+                if (!sportOverridden) {
+                    let badGeneral = [];
+                    let cautionGeneral = [];
+                    
+                    if (willRain || popPercent >= 40) badGeneral.push("비/흐림");
+                    if (maxPm25 > 75) badGeneral.push("미세먼지 매우나쁨");
+                    else if (maxPm25 > 35) cautionGeneral.push("미세먼지 나쁨");
+                    
+                    if (temp > 33) badGeneral.push("폭염경보");
+                    else if (temp > 28) cautionGeneral.push("더운 날씨");
+                    
+                    if (temp < 0) badGeneral.push("영하의 날씨");
+                    else if (temp < 10) cautionGeneral.push("쌀쌀한 날씨");
+
+                    if (needSunscreen && (uvLevel === "매우 높음" || uvLevel === "높음")) {
+                        cautionGeneral.push("강한 자외선");
+                    }
+
+                    if (badGeneral.length > 0) {
+                        suggestions.push({
+                            needed: true,
+                            action: '쾌적한 실내 운동 추천',
+                            icon: "fa-dumbbell",
+                            color: "text-purple-500",
+                            criteria: `기준: 야외활동 제약 (${badGeneral[0]})`,
+                            currentVal: '현재: 실내활동 권장 🏠',
+                            msg: `현재 <span class="highlight-text">${badGeneral.join(', ')}</span>(으)로 인해 야외 운동은 피하는 것이 좋습니다. 시원하거나 따뜻한 실내에서 홈트레이닝을 즐겨보세요.`
+                        });
+                    } else if (cautionGeneral.length > 0) {
+                        suggestions.push({
+                            needed: true,
+                            action: '주의하며 야외 운동 가능',
+                            icon: "fa-person-walking",
+                            color: "text-amber-500",
+                            criteria: `기준: 부분적 제약 (${cautionGeneral[0]})`,
+                            currentVal: '현재: 주의 요망 🟡',
+                            msg: `<span class="highlight-text">${cautionGeneral.join(', ')}</span>에 대비(수분 섭취, 선크림 등)하신다면 야외 활동도 충분히 가능합니다. 그늘을 이용하고 무리하지 않게 조절하세요!`
+                        });
+                    } else {
+                        suggestions.push({
+                            needed: true,
+                            action: '상쾌한 야외 운동 즐기기',
+                            icon: "fa-person-running",
+                            color: "text-emerald-500",
+                            criteria: '기준: 맑은 공기 & 쾌적한 기온',
+                            currentVal: '현재: 야외활동 최적 🌿',
+                            msg: `날씨가 정말 좋아요! <span class="highlight-text">가벼운 조깅, 자전거 타기, 공원 산책</span> 등 상쾌한 야외 활동을 강력히 추천합니다.`
+                        });
+                    }
+                }
+
+                // 리스트 렌더링
                 const suggestionsList = document.getElementById('suggestionsList');
                 suggestionsList.innerHTML = '';
                 let pushMsg = ""; 
 
                 suggestions.forEach(s => {
-                    if(s.needed) pushMsg += `[${s.label}] `; 
-                    const cardClass = s.needed ? 'bg-white border-blue-100 shadow-md shadow-blue-50/50 scale-[1.01]' : 'bg-slate-50/80 border-transparent opacity-70 grayscale-[0.3]';
-                    const iconBgClass = s.needed ? 'bg-blue-50/80' : 'bg-white';
-                    const labelClass = s.needed ? 'text-blue-600' : 'text-slate-400';
-                    const checkIcon = s.needed ? '<i class="fas fa-check-circle text-emerald-500 text-xl"></i>' : '<i class="fas fa-times-circle text-slate-200 text-xl"></i>';
+                    if(s.needed) pushMsg += `[${s.action}] `; 
+                    
+                    // 기본 스타일
+                    let cardClass = s.needed ? 'bg-white border-slate-200 shadow-md shadow-slate-100' : 'bg-slate-50/50 border-transparent opacity-80';
+                    let labelColor = s.needed ? 'text-slate-800' : 'text-slate-400';
+                    let iconBgClass = s.needed ? 'bg-slate-50 border border-slate-100' : 'bg-white';
+                    let checkIcon = s.needed ? `<i class="fas fa-check-circle ${s.color.replace('text-', 'text-')} text-xl"></i>` : '<i class="fas fa-minus-circle text-slate-200 text-lg"></i>';
+                    
+                    // 커스텀 스타일 (스페셜 카드, 3단계 상태 반영)
+                    if (s.customUI) {
+                        cardClass = s.customUI.cardBg;
+                        labelColor = s.customUI.labelColor;
+                        iconBgClass = s.customUI.iconBg;
+                        checkIcon = s.customUI.checkIcon;
+                    }
+
+                    const msgClass = s.needed ? 'text-slate-600' : 'text-slate-400 text-[12px]';
 
                     suggestionsList.innerHTML += `
-                        <div class="flex items-start gap-4 p-5 rounded-2xl border transition-all duration-300 ${cardClass}">
-                            <div class="p-3 rounded-[1rem] ${iconBgClass} flex justify-center items-center shrink-0 w-12 h-12 shadow-sm">
+                        <div class="flex items-start gap-3.5 p-5 rounded-2xl border transition-all duration-300 ${cardClass}">
+                            <div class="p-3 rounded-[1rem] ${iconBgClass} flex justify-center items-center shrink-0 w-12 h-12 shadow-sm mt-1">
                                 <i class="fas ${s.icon} ${s.color} text-xl"></i>
                             </div>
-                            <div class="flex-1 min-w-0 pt-0.5">
-                                <p class="text-[11px] font-extrabold uppercase tracking-widest ${labelClass} mb-1">${s.label}</p>
-                                <p class="text-[13px] leading-relaxed text-slate-600 keep-all">${s.msg}</p>
+                            <div class="flex-1 min-w-0">
+                                <div class="flex flex-wrap items-center gap-1.5 mb-2">
+                                    <span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-slate-100 text-slate-500 border border-slate-200">${s.criteria}</span>
+                                    <span class="text-[10px] font-bold px-1.5 py-0.5 rounded ${s.needed ? (s.customUI ? 'bg-white text-slate-700 border border-slate-200' : 'bg-indigo-50 text-indigo-600 border border-indigo-100') : 'bg-slate-50 text-slate-400 border border-slate-100'}">${s.currentVal}</span>
+                                </div>
+                                <p class="text-[14px] font-extrabold tracking-tight ${labelColor} mb-1.5">${s.needed ? '🎯 ' : ''}${s.action}</p>
+                                <p class="text-[13px] leading-relaxed ${msgClass} keep-all">${s.msg}</p>
                             </div>
-                            <div class="shrink-0 pt-1">${checkIcon}</div>
+                            <div class="shrink-0 pt-2">${checkIcon}</div>
                         </div>`;
                 });
 
+                // 첫 번째 장(검색/선택 영역) 숨겨서 두 번째 장의 가독성 극대화
+                document.getElementById('searchContainer').classList.add('hidden');
                 errorBox.classList.add('hidden');
                 initScreen.classList.add('hidden');
                 resultScreen.classList.remove('hidden');
 
-                if(pushMsg !== "") sendPushNotification(`오늘의 필수품 알림`, `외출 전 챙기세요: ${pushMsg}`);
+                if(pushMsg !== "") sendPushNotification(`오늘의 외출 필수품 알림`, `가이드 내용: ${pushMsg}`);
 
             } catch (err) {
                 showError(err.message);
@@ -453,6 +695,7 @@
             }
         }
 
+        // 로딩 스피너 제어
         function showLoading(isLoading, type = 'search') {
             const searchBtn = document.getElementById('searchBtn');
             const searchIcon = document.getElementById('searchIcon');
@@ -483,8 +726,20 @@
         function showError(msg) {
             document.getElementById('errorText').innerText = msg;
             document.getElementById('errorBox').classList.remove('hidden');
+            document.getElementById('searchContainer').classList.remove('hidden'); // 에러 시 검색창 다시 표시
             document.getElementById('initScreen').classList.remove('hidden');
             document.getElementById('resultScreen').classList.add('hidden');
+            updateTheme('Default'); // 테마 초기화
+        }
+
+        // 초기 화면으로 돌아가는 기능 추가
+        function resetSearch() {
+            document.getElementById('searchContainer').classList.remove('hidden');
+            document.getElementById('initScreen').classList.remove('hidden');
+            document.getElementById('resultScreen').classList.add('hidden');
+            document.getElementById('errorBox').classList.add('hidden');
+            updateTheme('Default'); // 배경 테마를 원래대로 복구
+            window.scrollTo({ top: 0, behavior: 'smooth' }); // 화면 최상단으로 이동
         }
     </script>
 </body>
